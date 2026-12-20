@@ -40,6 +40,14 @@ public class NotifDumpTest {
         String samsung = "    NotificationRecord(0x3: pkg=com.samsung.android.incallui user=UserHandle{0} id=1 tag=null importance=5 key=z: Notification(channel=incoming category=call flags=ONGOING_EVENT vis=PUBLIC))\n"
                 + "                android.title=String (Incoming call)\n                android.text=String (Corner Office)\n";
         eq("samsung record", NotifDump.parse("  Notification List:\n" + samsung).caller, "Corner Office");
+        // OsmAnd: category=navigation, two records (group summary + child), bigText over two lines
+        String osm = new String(Files.readAllBytes(Paths.get("fixtures/osmand-nav.txt")), java.nio.charset.StandardCharsets.UTF_8);
+        NotifDump.Result ro = NotifDump.parse("  Notification List:\n" + osm, "net.osmand");
+        eq("osmand nav found", ro.nav, true);
+        eq("osmand title", ro.title, "29 km \u2022 Take 2 exit and go");
+        eq("osmand bigText two lines", ro.big, "Take 2 exit and go Lady Wakehurst Drive 250 m\n66 km \u2022 1 h 5 min \u2022 10:31 pm \u2022 29 km/h");
+        eq("osmand ignored in Google mode", NotifDump.parse("  Notification List:\n" + osm).nav, false);
+        eq("google ignored in OsmAnd mode", NotifDump.parse("  Notification List:\n" + maps, "net.osmand").nav, false);
         System.out.println(n - fail + "/" + n + " passed");
         System.exit(fail == 0 ? 0 : 1);
     }
