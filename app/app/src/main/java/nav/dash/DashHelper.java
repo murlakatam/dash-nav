@@ -73,7 +73,7 @@ public class DashHelper extends IDashHelper.Stub {
 
     @Override public String startOnDisplay(int displayId, String amArgs) {
         String r = sh("am start --display " + displayId + " " + amArgs);
-        if (amArgs.contains(MAPS)) blockPip();
+        if (amArgs.contains(maps)) blockPip();
         return r;
     }
 
@@ -85,7 +85,7 @@ public class DashHelper extends IDashHelper.Stub {
         for (String line : out.split("\n")) {
             java.util.regex.Matcher d = java.util.regex.Pattern.compile("RootTask id=(\\d+).*displayId=(\\d+)").matcher(line);
             if (d.find()) { display = Integer.parseInt(d.group(2)); continue; }
-            java.util.regex.Matcher t = java.util.regex.Pattern.compile("taskId=(\\d+): com\\.google\\.android\\.apps\\.maps/").matcher(line);
+            java.util.regex.Matcher t = java.util.regex.Pattern.compile("taskId=(\\d+): " + java.util.regex.Pattern.quote(maps) + "/").matcher(line);
             if (t.find()) return t.group(1) + " " + display;
         }
         return "";
@@ -105,23 +105,26 @@ public class DashHelper extends IDashHelper.Stub {
      * stops it re-entering PiP during the ride. The rider's original setting is restored on stop/cleanup.
      */
     static final String MAPS = "com.google.android.apps.maps";
+    private volatile String maps = MAPS;   // the map app on the dash (setMapApp)
+
+    @Override public void setMapApp(String pkg) { maps = pkg; }
     private String pipPrev;
 
     private synchronized void blockPip() {
         if (pipPrev != null) return;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("PICTURE_IN_PICTURE: (\\w+)")
-                .matcher(sh("appops get " + MAPS + " PICTURE_IN_PICTURE"));
+                .matcher(sh("appops get " + maps + " PICTURE_IN_PICTURE"));
         pipPrev = m.find() ? m.group(1) : "default";
-        sh("appops set " + MAPS + " PICTURE_IN_PICTURE ignore");
+        sh("appops set " + maps + " PICTURE_IN_PICTURE ignore");
     }
 
     private synchronized void restorePip() {
         if (pipPrev == null) return;
-        sh("appops set " + MAPS + " PICTURE_IN_PICTURE " + pipPrev);
+        sh("appops set " + maps + " PICTURE_IN_PICTURE " + pipPrev);
         pipPrev = null;
     }
 
-    @Override public String stopMaps() { return sh("am force-stop " + MAPS); }
+    @Override public String stopMaps() { return sh("am force-stop " + maps); }
 
     @Override public synchronized void release() { cleanup(); }
 
