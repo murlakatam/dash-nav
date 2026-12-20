@@ -56,6 +56,16 @@ public class NavTextTest {
         eq("hhmm 12 pm", NavText.hhmm("12:20 pm"), "1220");
         eq("hhmm 24h", NavText.hhmm("Arrive 18:40"), "1840");
         eq("eta empty", NavText.minutesLeft("", late), "");
+        // OsmAnd's notification bigText (OsmAnd 5.5.4, captured on the bench)
+        String[] o = NavText.osmand("Take 2 exit and go Lady Wakehurst Drive 250 m\n66 km \u2022 1 h 5 min \u2022 10:31\u202Fpm \u2022 29 km/h");
+        eq("osmand instruction", o[0], "At the roundabout, take exit 2 onto Lady Wakehurst Drive");
+        eq("osmand turn distance", o[1], "250 m"); eq("osmand arrive", o[2], "10:31 pm"); eq("osmand left", o[3], "66 km");
+        eq("osmand exit kind", NavText.kind(o[0]), "roundabout"); eq("osmand exit street", NavText.street(o[0]), "Lady Wakehurst Drive");
+        String[] l = NavText.osmand("Turn left and go Kingsway 100 m");
+        eq("osmand left turn", l[0], "Turn left onto Kingsway"); eq("osmand left kind", NavText.kind(l[0]), "left"); eq("osmand no summary", l[3], "");
+        String[] kl = NavText.osmand("Keep left and go 800 m");
+        eq("osmand no street", kl[0], "Keep left"); eq("osmand km dist", NavText.osmand("Turn right and go 5.2 km")[1], "5.2 km");
+        eq("osmand unknown text", NavText.osmand("Recalculating route")[0], "");
         System.out.println(n - fail + "/" + n + " passed");
         System.exit(fail == 0 ? 0 : 1);
     }

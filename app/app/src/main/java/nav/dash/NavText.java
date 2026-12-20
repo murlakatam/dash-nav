@@ -129,4 +129,31 @@ final class NavText {
         }
         return "";
     }
+
+    private static final Pattern OSM_TURN = Pattern.compile("^(.*?)\\s+and go\\b\\s*(.*?)\\s*(\\d+(?:[.,]\\d+)?\\s?(?:m|km))?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OSM_EXIT = Pattern.compile("(?i)^take (\\d+)(?:st|nd|rd|th)? exit$");
+    private static final Pattern CLOCK = Pattern.compile("(?i)\\d{1,2}:\\d{2}\\s*(?:[ap]m)?");
+
+    /**
+     * OsmAnd's navigation bigText -> {instruction, turnDist, arrive, left}, worded like Google Maps so street() and
+     * kind() apply. Line 1: "Take 2 exit and go Lady Wakehurst Drive 250 m"; line 2: "66 km • 1 h 5 min • 10:31 pm • 29 km/h".
+     */
+    static String[] osmand(String big) {
+        String[] lines = spaces(big).split("\n", 2);
+        String instruction = "", turnDist = "", arrive = "", left = "";
+        Matcher m = OSM_TURN.matcher(lines[0].trim());
+        if (m.matches()) {
+            Matcher x = OSM_EXIT.matcher(m.group(1).trim());
+            String action = x.matches() ? "At the roundabout, take exit " + x.group(1) : m.group(1).trim();
+            instruction = m.group(2).isEmpty() ? action : action + " onto " + m.group(2);
+            if (m.group(3) != null) turnDist = turnDistance(m.group(3));
+        }
+        if (lines.length > 1) {
+            String[] parts = lines[1].split("•");
+            if (parts.length > 0) left = turnDistance(parts[0]);
+            Matcher c = CLOCK.matcher(lines[1]);
+            if (c.find()) arrive = c.group().toLowerCase(Locale.ROOT);
+        }
+        return new String[]{instruction, turnDist, arrive, left};
+    }
 }
