@@ -6,6 +6,7 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.Surface;
 
@@ -37,6 +38,13 @@ public class DashHelper extends IDashHelper.Stub {
     @Override public void setClient(IBinder client) {
         try { client.linkToDeath(() -> { Log.w(TAG, "app died: restoring panel"); cleanup(); System.exit(0); }, 0); }
         catch (Exception e) { Log.e(TAG, "linkToDeath", e); }
+        // Backstop: once the Shizuku server that started us has died, the death notice above never arrives and nobody
+        // kills us, so the hidden display outlives the app and swallows apps launched later. Ping the app instead.
+        Thread watch = new Thread(() -> {
+            while (client.pingBinder()) SystemClock.sleep(2000);
+            Log.w(TAG, "app gone (ping failed): restoring panel"); cleanup(); System.exit(0);
+        }, "client-watch");
+        watch.setDaemon(true); watch.start();
     }
 
     @Override public synchronized int createDisplay(Surface surface, int w, int h, int dpi) {
