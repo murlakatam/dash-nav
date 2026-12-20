@@ -73,6 +73,8 @@ public class DashService extends Service {
     /** Frame rate adapts to what the dash confirms it decoded: start here, climb while it keeps up. */
     static final int FPS_MIN = 4, FPS_START = 6, FPS_MAX = 12;
     static final String MAPS = NavState.MAPS;
+    /** The map app shown on the dash, as package/activity. */
+    String mapActivity = MAPS + "/com.google.android.maps.MapsActivity";
 
     static volatile String status = "Ready", linkStatus = "", detail = "", lastJoystick = "";
     static volatile boolean active;
@@ -108,6 +110,7 @@ public class DashService extends Service {
         @Override public void onServiceConnected(ComponentName n, IBinder b) {
             helper = IDashHelper.Stub.asInterface(b);
             try { helper.setClient(new Binder()); } catch (RemoteException e) { Log.e(TAG, "setClient", e); }
+            try { helper.setMapApp(mapActivity.substring(0, mapActivity.indexOf('/'))); } catch (RemoteException e) { Log.e(TAG, "setMapApp", e); }
             new Thread(DashService.this::run, "dash-engine").start();
         }
         @Override public void onServiceDisconnected(ComponentName n) { helper = null; if (running) { running = false; set("Helper stopped"); } }
@@ -297,7 +300,7 @@ public class DashService extends Service {
             NavState.reset();
         }
         set("Opening Google Maps…");
-        helper.startOnDisplay(displayId, "-n " + MAPS + "/com.google.android.maps.MapsActivity");
+        helper.startOnDisplay(displayId, "-n " + mapActivity);
         mapsOnDash = true;
         for (int i = 0; i < 40 && helper.mapsTask().trim().split(" ").length != 2; i++) SystemClock.sleep(250);
         SystemClock.sleep(4000);   // let Maps finish its first draw before handing it a route
@@ -349,7 +352,7 @@ public class DashService extends Service {
 
     /** Bring the existing Maps task to the front of the dash display, as a launcher tap would (no new map, route kept). */
     private void resumeMaps(IDashHelper hp) {
-        try { hp.startOnDisplay(displayId, "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n " + MAPS + "/com.google.android.maps.MapsActivity"); }
+        try { hp.startOnDisplay(displayId, "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n " + mapActivity); }
         catch (Exception e) { Log.w(TAG, "resume maps", e); }
     }
 
@@ -369,7 +372,7 @@ public class DashService extends Service {
             // display (reproduced on the test phone). Bring it to the front on the phone first, like opening it, so it
             // is fully running and drawing; then move it. If it's already in front this changes nothing.
             if (Integer.parseInt(task[1]) == 0) {
-                hp.startOnDisplay(0, "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n " + MAPS + "/com.google.android.maps.MapsActivity");
+                hp.startOnDisplay(0, "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n " + mapActivity);
                 SystemClock.sleep(1200);
                 task = hp.mapsTask().trim().split(" ");
                 if (task.length != 2) return;

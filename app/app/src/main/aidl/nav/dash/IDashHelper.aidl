@@ -18,11 +18,11 @@ interface IDashHelper {
     boolean setPanel(boolean on) = 4;
     /** Release the hidden display and turn the panel back on. */
     void release() = 5;
-    /** "<taskId> <displayId>" for Google Maps, or empty. */
+    /** "<taskId> <displayId>" for the map app (setMapApp), or empty. */
     String mapsTask() = 6;
     /** Move a root task to another display. */
     String moveTask(int taskId, int displayId) = 7;
-    /** Force-stop Google Maps (ends its navigation): used when the rider gives a new destination. */
+    /** Force-stop the map app (ends its navigation): used when the rider gives a new destination. */
     String stopMaps() = 8;
     /** Live data: Maps navigation (from its notification), call state + caller, now playing. */
     Bundle feed() = 9;
@@ -30,4 +30,6 @@ interface IDashHelper {
     void mediaAction(int action) = 10;
     /** Key injection limited to answer call / end call / wake. */
     void key(int code) = 11;
+    /** The map app (package) that mapsTask, PiP blocking and stopMaps act on; Google Maps until set. */
+    void setMapApp(String pkg) = 12;
 }
