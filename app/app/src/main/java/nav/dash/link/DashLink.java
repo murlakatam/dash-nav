@@ -209,7 +209,13 @@ public final class DashLink {
             @Override public void onLost(Network n) {
                 Log.w(TAG, "dash Wi-Fi lost");
                 network = null; closeSockets();
-                if (wanted) set(State.WIFI, "dash Wi-Fi lost (bike off?): reconnecting…");
+                // Ask again: Android doesn't always re-satisfy the old request (seen when home Wi-Fi took the radio).
+                try { cm().unregisterNetworkCallback(this); } catch (Exception ignored) {}
+                if (wifiCb == this) wifiCb = null;
+                if (wanted) {
+                    set(State.WIFI, "dash Wi-Fi lost (bike off?): reconnecting…");
+                    new Thread(() -> { sleep(1000); if (wanted && network == null) joinWifi(); }, "dash-wifi-rejoin").start();
+                }
             }
             @Override public void onUnavailable() {
                 long took = System.currentTimeMillis() - requestedAt;
