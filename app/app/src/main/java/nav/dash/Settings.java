@@ -20,6 +20,10 @@ final class Settings {
     boolean dashTurnCircle() { return p.getBoolean("dash_turn_circle", false); }
     void dashTurnCircle(boolean v) { p.edit().putBoolean("dash_turn_circle", v).apply(); }
 
+    /** Show OsmAnd on the dash instead of Google Maps (OpenStreetMap, offline maps, GPX tracks). */
+    boolean osmand() { return p.getBoolean("osmand", false); }
+    void osmand(boolean v) { p.edit().putBoolean("osmand", v).apply(); }
+
     /** Save the dash video to the app folder (for troubleshooting). */
     boolean record() { return p.getBoolean("record", false); }
     void record(boolean v) { p.edit().putBoolean("record", v).apply(); }
