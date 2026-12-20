@@ -67,6 +67,8 @@ public class MainActivity extends Activity {
         col.addView(preview);
 
         col.addView(section("Settings"));
+        col.addView(toggleRow("Use OsmAnd", "OpenStreetMap, offline maps and your GPX tracks. Start the route in OsmAnd, then tap Start",
+                settings.osmand(), settings::osmand));
         col.addView(toggleRow("Dash turn circle", "Also show the turn on the dash's own circle (off: the turn card on the map)",
                 settings.dashTurnCircle(), settings::dashTurnCircle));
         col.addView(toggleRow("Save ride videos", "What the dash showed, as videos in your Gallery (Movies › Dash Nav)",

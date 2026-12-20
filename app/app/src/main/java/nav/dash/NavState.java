@@ -43,6 +43,12 @@ final class NavState {
     /** Update from the helper's feed bundle. */
     static void update(Bundle b) {
         if (b == null || !b.getBoolean("nav")) { reset(); return; }
+        if (b.getBoolean("osm")) {   // OsmAnd: everything is in bigText (NavText.osmand)
+            String[] o = NavText.osmand(b.getString("big", ""));
+            int left = Nav.meters(o[3]);
+            current = new Nav(o[0], NavText.street(o[0]), o[1], o[2], NavText.kind(o[0]), left > 0 ? left : -1, -1, null);
+            return;
+        }
         String title = b.getString("title", ""), text = b.getString("text", ""), sub = b.getString("sub", "");
         int prog = b.getInt("progress", -1), max = b.getInt("max", -1);
         current = parse(title, text, sub, prog, max, null);

@@ -63,12 +63,16 @@ public class DashService extends Service {
     static final int VW = 1600, VH = 760, VDPI = 140;
     static final float ARROW_X = 0.7225f, ARROW_Y = 0.93f;
     static final int CW = 520, CH = 297;
-    static final Rect CROP;
-    static {
-        int left = Math.round(VW * ARROW_X - CW / 2f), top = Math.round(VH * ARROW_Y - CH * 0.85f);
+    static final Rect CROP = cropAt(ARROW_X, ARROW_Y);
+    // OsmAnd's landscape navigation puts the arrow at the centre, 555 px down at 1600x760 (measured on the bench).
+    static final float OSM_ARROW_X = 0.5f, OSM_ARROW_Y = 555f / 760;
+    static Rect cropAt(float arrowX, float arrowY) {
+        int left = Math.round(VW * arrowX - CW / 2f), top = Math.round(VH * arrowY - CH * 0.85f);
         left = Math.max(0, Math.min(VW - CW, left)); top = Math.max(0, Math.min(VH - CH, top));
-        CROP = new Rect(left, top, left + CW, top + CH);
+        return new Rect(left, top, left + CW, top + CH);
     }
+    /** The window of the hidden display that goes to the dash (around the map app's position arrow). */
+    Rect crop = CROP;
     static final int OW = Overlay.W, OH = Overlay.H;
     /** Frame rate adapts to what the dash confirms it decoded: start here, climb while it keeps up. */
     static final int FPS_MIN = 4, FPS_START = 6, FPS_MAX = 12;
@@ -151,6 +155,10 @@ public class DashService extends Service {
         }
         dest = intent == null ? null : intent.getStringExtra("dest");
         if (dest != null && dest.trim().isEmpty()) dest = null;
+        String osm = settings.osmand() ? installed("net.osmand.plus", "net.osmand") : null;
+        if (osm != null) {   // the rider starts the route (or a GPX track) in OsmAnd; typed destinations are Google-only
+            mapActivity = osm + "/net.osmand.plus.activities.MapActivity"; crop = cropAt(OSM_ARROW_X, OSM_ARROW_Y); dest = null;
+        } else if (settings.osmand()) Log.w(TAG, "OsmAnd selected but not installed: using Google Maps");
         seconds = intent == null ? 0 : intent.getIntExtra("seconds", 0);
         if (!Shizuku.pingBinder()) { fail("Shizuku isn't running: open Shizuku and tap Start"); return START_NOT_STICKY; }
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) { fail("Allow Dash Nav in Shizuku first"); return START_NOT_STICKY; }
@@ -425,7 +433,7 @@ public class DashService extends Service {
     private void paintFrame(Canvas c, Bitmap frame, NavState.Nav nav, Overlay overlay, Paint filter, Rect dst) {
         c.drawColor(Color.BLACK);
         if (mapsOnDash && nav.active() && frame != null) {
-            c.drawBitmap(frame, CROP, dst, filter); overlay.draw(c, nav);
+            c.drawBitmap(frame, crop, dst, filter); overlay.draw(c, nav);
             if (settings.rpmBar()) overlay.drawRpm(c, currentRpm(), settings.rpmMax(), settings.rpmRedline(), mapDark);
         }
         else overlay.drawIdle(c, wallpaper(), clock(), mapsOnDash ? "Navigation ended" : "Start navigation in Google Maps");
@@ -799,5 +807,13 @@ public class DashService extends Service {
         void bitrate(int fps) { try { Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, rateFor(fps)); codec.setParameters(b); } catch (Exception ignored) {} }
         void keyframe() { try { Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); codec.setParameters(b); } catch (Exception ignored) {} }
         void release() { try { codec.stop(); } catch (Exception ignored) {} codec.release(); thread.quitSafely(); }
+    }
+
+    /** The first of these packages that is installed, or null. */
+    private String installed(String... pkgs) {
+        for (String p : pkgs) {
+            try { getPackageManager().getPackageInfo(p, 0); return p; } catch (Exception ignored) {}
+        }
+        return null;
     }
 }

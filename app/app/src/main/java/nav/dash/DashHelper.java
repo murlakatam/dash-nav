@@ -134,7 +134,8 @@ public class DashHelper extends IDashHelper.Stub {
     // ---- live data for the dash: Maps navigation, calls, music (no notification access needed) ----
     @Override public android.os.Bundle feed() {
         android.os.Bundle b = new android.os.Bundle();
-        NotifDump.Result r = NotifDump.parse(sh("dumpsys notification --noredact"));
+        NotifDump.Result r = NotifDump.parse(sh("dumpsys notification --noredact"), maps);
+        b.putBoolean("osm", !MAPS.equals(maps)); b.putString("big", r.big);
         b.putBoolean("nav", r.nav); b.putString("title", r.title); b.putString("text", r.text); b.putString("sub", r.sub);
         b.putInt("progress", r.progress); b.putInt("max", r.max); b.putString("caller", r.caller);
         int callState = 0;   // TelephonyManager: 0 idle, 1 ringing, 2 off-hook (any SIM)
