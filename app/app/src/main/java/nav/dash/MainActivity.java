@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
 
         checks = text("", 15, INK, false); col.addView(card(checks));
 
-        TextView how = text("Plan and start your route in Google Maps (two-wheeler mode, add stops), then tap Start. "
+        TextView how = text("Plan and start your route in Google Maps, or in OsmAnd with the switch below on, then tap Start. "
                 + "Or type a destination below.", 14, MUTED, false);
         how.setPadding(0, dp(14), 0, dp(6)); col.addView(how);
 
@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
                 settings.record(), settings::record));
 
         col.addView(section("Wallpaper"));
-        TextView wpHint = text("Shown on the dash while Google Maps isn't navigating. Without one, the dash shows the time.", 12, MUTED, false);
+        TextView wpHint = text("Shown on the dash while the map app isn't navigating. Without one, the dash shows the time.", 12, MUTED, false);
         col.addView(wpHint);
         wpPreview = new ImageView(this); wpPreview.setAdjustViewBounds(true);
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(dp(260), dp(260)); wp.gravity = Gravity.CENTER_HORIZONTAL; wp.topMargin = dp(10);

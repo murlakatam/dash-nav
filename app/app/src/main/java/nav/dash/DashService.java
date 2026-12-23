@@ -79,6 +79,8 @@ public class DashService extends Service {
     static final String MAPS = NavState.MAPS;
     /** The map app shown on the dash, as package/activity. */
     String mapActivity = MAPS + "/com.google.android.maps.MapsActivity";
+    /** The map app's name, for the rider. */
+    String mapName = "Google Maps";
 
     static volatile String status = "Ready", linkStatus = "", detail = "", lastJoystick = "";
     static volatile boolean active;
@@ -161,7 +163,7 @@ public class DashService extends Service {
         if (dest != null && dest.trim().isEmpty()) dest = null;
         String osm = settings.osmand() ? installed("net.osmand.plus", "net.osmand") : null;
         if (osm != null) {   // the rider starts the route (or a GPX track) in OsmAnd; typed destinations are Google-only
-            mapActivity = osm + "/net.osmand.plus.activities.MapActivity"; crop = cropAt(OSM_ARROW_X, OSM_ARROW_Y); dest = null;
+            mapActivity = osm + "/net.osmand.plus.activities.MapActivity"; crop = cropAt(OSM_ARROW_X, OSM_ARROW_Y); dest = null; mapName = "OsmAnd";
         } else if (settings.osmand()) Log.w(TAG, "OsmAnd selected but not installed: using Google Maps");
         seconds = intent == null ? 0 : intent.getIntExtra("seconds", 0);
         if (!Shizuku.pingBinder()) { fail("Shizuku isn't running: open Shizuku and tap Start"); return START_NOT_STICKY; }
@@ -172,7 +174,7 @@ public class DashService extends Service {
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK, "dashnav:ride");
         wake.acquire(12 * 60 * 60 * 1000L);
         RideLog.start(this);
-        RideLog.add("start · test mode " + settings.testMode() + " · destination " + (dest == null ? "none (follow Google Maps)" : "typed"));
+        RideLog.add("start · test mode " + settings.testMode() + " · destination " + (dest == null ? "none (follow " + mapName + ")" : "typed"));
         Shizuku.bindUserService(args, conn);
         watchPowerButton();
         startGps();
@@ -302,7 +304,7 @@ public class DashService extends Service {
     private void startMaps() throws RemoteException {
         if (dest == null) {
             if (NavState.current.active()) takeOver();
-            else set("Waiting for navigation: start it in Google Maps");
+            else set("Waiting for navigation: start it in " + mapName);
             return;
         }
         String[] task = helper.mapsTask().trim().split(" ");
@@ -411,7 +413,7 @@ public class DashService extends Service {
             if (task.length == 2 && Integer.parseInt(task[1]) == displayId) hp.moveTask(Integer.parseInt(task[0]), 0);
             mapsOnDash = false; dest = null;
             RideLog.add("maps: back on the phone (navigation ended)");
-            set("Waiting for navigation: start it in Google Maps");
+            set("Waiting for navigation: start it in " + mapName);
             updatePhoneScreen();
         } catch (Exception e) { Log.w(TAG, "giveBack", e); }
         finally { movingMaps = false; }
@@ -440,7 +442,7 @@ public class DashService extends Service {
             c.drawBitmap(frame, crop, dst, filter); overlay.draw(c, nav);
             if (settings.rpmBar()) overlay.drawRpm(c, currentRpm(), settings.rpmMax(), settings.rpmRedline(), mapDark);
         }
-        else overlay.drawIdle(c, wallpaper(), clock(), mapsOnDash ? "Navigation ended" : "Start navigation in Google Maps");
+        else overlay.drawIdle(c, wallpaper(), clock(), mapsOnDash ? "Navigation ended" : "Start navigation in " + mapName);
         // calls show on the dash's own band (pushBand), never over the map: navigation stays fully visible
         overlay.drawUi(c, menuOpen ? MENU : null, menuSel, badgeText(), hintText());
     }
