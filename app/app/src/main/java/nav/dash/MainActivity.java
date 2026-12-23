@@ -146,8 +146,9 @@ public class MainActivity extends Activity {
         h.postDelayed(new Runnable() {
             int tries;
             @Override public void run() {
-                if (DashService.active && ++tries < 50) { h.postDelayed(this, 100); return; }
-                if (!DashService.active) toggle();
+                // wait for the old service to be destroyed: starting while it is still stopping loses the new helper
+                if (DashService.alive && ++tries < 50) { h.postDelayed(this, 100); return; }
+                if (!DashService.alive) toggle();
             }
         }, 100);
     }

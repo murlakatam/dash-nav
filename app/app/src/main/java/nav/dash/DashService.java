@@ -82,6 +82,8 @@ public class DashService extends Service {
 
     static volatile String status = "Ready", linkStatus = "", detail = "", lastJoystick = "";
     static volatile boolean active;
+    /** The service instance exists (cleared in onDestroy, after its helper is unbound). */
+    static volatile boolean alive;
     /** The running OBD link (for the settings screen's status line), or null. */
     static volatile ObdLink obdNow;
     static volatile float speedKmh;
@@ -126,10 +128,12 @@ public class DashService extends Service {
     @Override public void onDestroy() {
         try { Encoder e = enc; if (e != null && e.current() != null) e.current().finish(); } catch (Exception ignored) {}
         RideLog.stop();
+        alive = false;
         super.onDestroy();
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        alive = true;
         int fgs = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
             fgs |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;   // scan for the dash Wi-Fi + GPS with the screen off
