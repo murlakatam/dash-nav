@@ -209,13 +209,20 @@ public final class DashLink {
             @Override public void onLost(Network n) {
                 Log.w(TAG, "dash Wi-Fi lost");
                 network = null; closeSockets();
-                if (wanted) set(State.WIFI, "dash Wi-Fi lost (bike off?): reconnecting…");
+                // Ask again: Android doesn't always re-satisfy the old request (seen when home Wi-Fi took the radio).
+                try { cm().unregisterNetworkCallback(this); } catch (Exception ignored) {}
+                if (wifiCb == this) wifiCb = null;
+                if (wanted) {
+                    set(State.WIFI, "dash Wi-Fi lost (bike off?): reconnecting…");
+                    new Thread(() -> { sleep(1000); if (wanted && network == null) joinWifi(); }, "dash-wifi-rejoin").start();
+                }
             }
             @Override public void onUnavailable() {
                 long took = System.currentTimeMillis() - requestedAt;
                 wifiCb = null;
                 if (!wanted) return;
-                if (took < timeout - 1500) {                                // closed before its timeout: the rider cancelled
+                // closed early: the rider cancelled the picker, which only appears on the first join (known = approved, no picker)
+                if (!known && took < timeout - 1500) {
                     Log.i(TAG, "rider cancelled the Wi-Fi prompt");
                     wanted = false; set(State.IDLE, "cancelled");
                     try { listener.onUserCancelled(); } catch (Exception ignored) {}
