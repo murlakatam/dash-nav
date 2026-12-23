@@ -140,6 +140,9 @@ final class NavText {
      */
     static String[] osmand(String big) {
         String[] lines = spaces(big).split("\n", 2);
+        // No upcoming turn (straight stretch, or following a track): OsmAnd sends only the summary line
+        if (lines.length == 1 && lines[0].contains("\u2022") && !OSM_TURN.matcher(lines[0].trim()).matches())
+            lines = new String[]{"Continue and go", lines[0]};
         String instruction = "", turnDist = "", arrive = "", left = "";
         Matcher m = OSM_TURN.matcher(lines[0].trim());
         if (m.matches()) {

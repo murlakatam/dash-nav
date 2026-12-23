@@ -66,6 +66,9 @@ public class NavTextTest {
         String[] kl = NavText.osmand("Keep left and go 800 m");
         eq("osmand no street", kl[0], "Keep left"); eq("osmand km dist", NavText.osmand("Turn right and go 5.2 km")[1], "5.2 km");
         eq("osmand unknown text", NavText.osmand("Recalculating route")[0], "");
+        String[] st = NavText.osmand("3.3 km \u2022 3 min \u2022 1:52\u202Fpm \u2022 53 km/h");   // summary only: no upcoming turn
+        eq("osmand summary-only instruction", st[0], "Continue"); eq("osmand summary-only kind", NavText.kind(st[0]), "straight");
+        eq("osmand summary-only left", st[3], "3.3 km"); eq("osmand summary-only arrive", st[2], "1:52 pm"); eq("osmand summary-only dist", st[1], "");
         System.out.println(n - fail + "/" + n + " passed");
         System.exit(fail == 0 ? 0 : 1);
     }
