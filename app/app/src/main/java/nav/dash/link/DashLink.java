@@ -221,7 +221,8 @@ public final class DashLink {
                 long took = System.currentTimeMillis() - requestedAt;
                 wifiCb = null;
                 if (!wanted) return;
-                if (took < timeout - 1500) {                                // closed before its timeout: the rider cancelled
+                // closed early: the rider cancelled the picker, which only appears on the first join (known = approved, no picker)
+                if (!known && took < timeout - 1500) {
                     Log.i(TAG, "rider cancelled the Wi-Fi prompt");
                     wanted = false; set(State.IDLE, "cancelled");
                     try { listener.onUserCancelled(); } catch (Exception ignored) {}
