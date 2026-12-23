@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
 
         col.addView(section("Settings"));
         col.addView(toggleRow("Use OsmAnd", "OpenStreetMap, offline maps and your GPX tracks. Start the route in OsmAnd, then tap Start",
-                settings.osmand(), settings::osmand));
+                settings.osmand(), v -> { settings.osmand(v); restartIfRunning(); }));
         col.addView(toggleRow("Dash turn circle", "Also show the turn on the dash's own circle (off: the turn card on the map)",
                 settings.dashTurnCircle(), settings::dashTurnCircle));
         col.addView(toggleRow("Save ride videos", "What the dash showed, as videos in your Gallery (Movies › Dash Nav)",
@@ -136,6 +136,20 @@ public class MainActivity extends Activity {
         String missing = missing();
         if (missing != null) { Toast.makeText(this, missing, Toast.LENGTH_LONG).show(); fixFirst(); return; }
         startForegroundService(new Intent(this, DashService.class).putExtra("dest", dest.getText().toString().trim()));
+    }
+
+    /** Apply a setting the service reads at start (the map app): stop the running session and start it again. */
+    private void restartIfRunning() {
+        if (!DashService.active) return;
+        startForegroundService(new Intent(this, DashService.class).putExtra("stop", true));
+        android.os.Handler h = new android.os.Handler(getMainLooper());
+        h.postDelayed(new Runnable() {
+            int tries;
+            @Override public void run() {
+                if (DashService.active && ++tries < 50) { h.postDelayed(this, 100); return; }
+                if (!DashService.active) toggle();
+            }
+        }, 100);
     }
 
     private String missing() {
