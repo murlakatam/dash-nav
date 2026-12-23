@@ -47,7 +47,9 @@ public class DashHelper extends IDashHelper.Stub {
                     | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
                     | (1 << 10);   // VIRTUAL_DISPLAY_FLAG_TRUSTED (hidden): allows other apps' activities
             // Always unlocked (hidden, shell may): Maps keeps drawing for the dash while the phone shows its lock screen.
-            int[] tries = {base | (1 << 12), base};
+            // Android drops ALWAYS_UNLOCKED (1<<12) unless the display has its own display group (1<<11):
+            // VirtualDisplayAdapter "Ignoring VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED as it requires ... OWN_DISPLAY_GROUP".
+            int[] tries = {base | (1 << 11) | (1 << 12), base | (1 << 12), base};
             for (int flags : tries) {
                 try {
                     // Capped refresh rate: Maps would otherwise render this display at 60 Hz for a 4-12 fps stream
