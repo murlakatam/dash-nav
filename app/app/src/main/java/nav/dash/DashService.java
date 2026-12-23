@@ -126,7 +126,11 @@ public class DashService extends Service {
         int fgs = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
             fgs |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;   // scan for the dash Wi-Fi + GPS with the screen off
-        startForeground(1, note("Starting…"), fgs);
+        try { startForeground(1, note("Starting…"), fgs); }
+        catch (SecurityException e) {   // location type is refused unless the app is in front (notification Stop, system restart)
+            Log.w(TAG, "foreground service without location: " + e.getMessage());
+            startForeground(1, note("Starting…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        }
         if (intent != null && intent.getBooleanExtra("stop", false)) { stopAll(); return START_NOT_STICKY; }
         if (intent != null && intent.getBooleanExtra("probe", false)) {   // "Test bike data" (settings screen)
             DashLink l = linkNow;
