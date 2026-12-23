@@ -27,7 +27,7 @@ import rikka.shizuku.Shizuku;
 public class MainActivity extends Activity {
     static final int BG = 0xFF0B1014, CARD = 0xFF162029, INK = 0xFFE9EEF2, MUTED = 0xFF98A3AD, ACCENT = 0xFF3FB6A8;
     private final Handler h = new Handler(Looper.getMainLooper());
-    private TextView checks, live, joy; private Button go; private EditText dest; private ImageView preview, wpPreview;
+    private TextView checks, live, joy, how, wpHint; private Button go; private EditText dest; private ImageView preview, wpPreview;
     private nav.dash.Settings settings;
 
     /** The live preview is only rendered while this screen is visible (saves work on the ride). */
@@ -48,8 +48,7 @@ public class MainActivity extends Activity {
 
         checks = text("", 15, INK, false); col.addView(card(checks));
 
-        TextView how = text("Plan and start your route in Google Maps, or in OsmAnd with the switch below on, then tap Start. "
-                + "Or type a destination below.", 14, MUTED, false);
+        how = text("", 14, MUTED, false);
         how.setPadding(0, dp(14), 0, dp(6)); col.addView(how);
 
         dest = new EditText(this); dest.setHint("Destination (optional)"); dest.setTextColor(INK); dest.setHintTextColor(MUTED);
@@ -68,15 +67,16 @@ public class MainActivity extends Activity {
 
         col.addView(section("Settings"));
         col.addView(toggleRow("Use OsmAnd", "OpenStreetMap, offline maps and your GPX tracks. Start the route in OsmAnd, then tap Start",
-                settings.osmand(), v -> { settings.osmand(v); restartIfRunning(); }));
+                settings.osmand(), v -> { settings.osmand(v); mapTexts(); restartIfRunning(); }));
         col.addView(toggleRow("Dash turn circle", "Also show the turn on the dash's own circle (off: the turn card on the map)",
                 settings.dashTurnCircle(), settings::dashTurnCircle));
         col.addView(toggleRow("Save ride videos", "What the dash showed, as videos in your Gallery (Movies › Dash Nav)",
                 settings.record(), settings::record));
 
         col.addView(section("Wallpaper"));
-        TextView wpHint = text("Shown on the dash while the map app isn't navigating. Without one, the dash shows the time.", 12, MUTED, false);
+        wpHint = text("", 12, MUTED, false);
         col.addView(wpHint);
+        mapTexts();
         wpPreview = new ImageView(this); wpPreview.setAdjustViewBounds(true);
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(dp(260), dp(260)); wp.gravity = Gravity.CENTER_HORIZONTAL; wp.topMargin = dp(10);
         wpPreview.setLayoutParams(wp); col.addView(wpPreview);
@@ -136,6 +136,16 @@ public class MainActivity extends Activity {
         String missing = missing();
         if (missing != null) { Toast.makeText(this, missing, Toast.LENGTH_LONG).show(); fixFirst(); return; }
         startForegroundService(new Intent(this, DashService.class).putExtra("dest", dest.getText().toString().trim()));
+    }
+
+    /** Texts that name the selected map app; a typed destination only works with Google Maps. */
+    private void mapTexts() {
+        boolean osm = settings.osmand();
+        String app = osm ? "OsmAnd" : "Google Maps";
+        how.setText(osm ? "Plan and start your route (or GPX track) in OsmAnd, then tap Start."
+                : "Plan and start your route in Google Maps, then tap Start. Or type a destination below.");
+        dest.setVisibility(osm ? View.GONE : View.VISIBLE);
+        wpHint.setText("Shown on the dash while " + app + " isn't navigating. Without one, the dash shows the time.");
     }
 
     /** Apply a setting the service reads at start (the map app): stop the running session and start it again. */
